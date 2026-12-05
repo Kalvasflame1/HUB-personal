@@ -19,7 +19,8 @@
     "craft:projects": "node --env-file=.env src/craft/projects.ts",
     "podcast": "node --env-file=.env src/podcast.ts",
     "ai:ask": "node --env-file=.env src/ai/queue.ts",
-    "web:digest": "node --env-file=.env src/ai/web-digest.ts"
+    "web:digest": "node --env-file=.env src/ai/web-digest.ts",
+    "day:close": "node --env-file=.env src/day-close.ts"
   },
   "engines": {
     "node": ">=24"

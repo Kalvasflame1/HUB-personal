@@ -116,11 +116,18 @@ async function pendingNow(db: pg.Client, uid: string) {
        from public.tasks where user_id = $1 and not is_demo and status in ('todo','doing')`,
     [uid],
   );
-  return { pending: Number(r.rows[0].pending), overdue: Number(r.rows[0].overdue) };
+  // Atascadas: el cierre del día las ha pasado a mañana 3 veces o más (tasks.postpone_count)
+  const stuck = await db.query<{ title: string; postpone_count: number }>(
+    `select title, postpone_count from public.tasks
+      where user_id = $1 and not is_demo and status in ('todo','doing') and postpone_count >= 3
+      order by postpone_count desc, title`,
+    [uid],
+  );
+  return { pending: Number(r.rows[0].pending), overdue: Number(r.rows[0].overdue), stuck: stuck.rows };
 }
 
 // ---------- Redacción con plantilla ----------
-function compose(kind: Kind, p: { start: string; end: string }, m: Awaited<ReturnType<typeof metrics>>, prev: Awaited<ReturnType<typeof metrics>>, now: { pending: number; overdue: number }) {
+function compose(kind: Kind, p: { start: string; end: string }, m: Awaited<ReturnType<typeof metrics>>, prev: Awaited<ReturnType<typeof metrics>>, now: Awaited<ReturnType<typeof pendingNow>>) {
   const label = kind === "daily" ? "Ese día" : kind === "weekly" ? "Esa semana" : "Ese mes";
   const title =
     kind === "daily" ? `Resumen del ${longDate(p.start, { weekday: "long", day: "numeric", month: "long" })}`
@@ -151,6 +158,9 @@ function compose(kind: Kind, p: { start: string; end: string }, m: Awaited<Retur
   }
   for (const pr of m.prs) bullets.push(`Nueva marca personal en ${pr.distance}: ${clock(pr.time_s)}.`);
   bullets.push(`Tareas: ${m.tasks_done} completadas, ${m.tasks_created} creadas; ahora hay ${now.pending} pendientes${now.overdue ? `, ${now.overdue} vencidas` : ""}.`);
+  if (now.stuck.length) {
+    bullets.push(`Atascadas (aplazadas 3 veces o más): ${now.stuck.map((t) => `${t.title} (${t.postpone_count})`).join("; ")}. ¿Hacer, nueva fecha o descartar?`);
+  }
   if (m.web_items) bullets.push(`Fuentes web: ${plural(m.web_items, "entrada nueva", "entradas nuevas")}.`);
   if (m.job_errors) bullets.push(`Automatizaciones: ${plural(m.job_errors, "ejecución con error", "ejecuciones con error")} (ver Productividad).`);
 

@@ -169,6 +169,11 @@ Sin orden fijado; cada una se planifica aparte.
   - [x] Productividad → Proyectos: «Nuevo proyecto» (nombre y descripción), editar, pausar/reanudar, terminar y archivar. Los pausados se siguen viendo; terminados y archivados salen de la lista. Migración `20261126100000_projects_craft.sql` (columnas `craft_*` en `projects`).
   - [x] Worker `craft_projects` (cada 30 min y en el minuto siguiente si hay un proyecto sin carpeta): carpeta por proyecto dentro de «📁 PROYECTOS HUB», «📋 Ficha del proyecto» con descripción, estado y tareas (se reescribe solo si cambia), y enlace en la app de los demás documentos de la carpeta.
   - [x] Conexión de escritura `CRAFT_PROJECTS_API_*` creada por el usuario el 26-11-2026 (de todo el espacio). Probado: carpeta «Personal Hub» y su ficha creadas; segunda pasada sin cambios. Worker reiniciado con `craft_projects`.
+- **Flujo con los agentes Jhonson y Contable** (revisión del 02-12-2026, hecho el 05-12-2026)
+  - [x] Cierre del día en el worker (`day_close`, 22:00, `apps/worker/src/day-close.ts`): pasa a mañana las pendientes vencidas y suma 1 a `tasks.postpone_count` (migración `20261205100000_tasks_postpone_count.sql`); antes de las 12:00 cierra el día anterior. Jhonson ya no mueve tareas: lee el resultado (`cierre/cierre-hub.mjs`), escribe la nota en el «Cierre del día» de Craft, avisa y registra `jhonson_cierre` en `job_runs`, que vigila el watchdog.
+  - [x] Tareas atascadas (aplazadas 3 veces o más): en el informe diario, en Productividad («Aplazada N veces» / «Atascada») y en la pregunta del cierre de Jhonson. Cambiar la fecha a mano en la app pone el contador a 0.
+  - [x] Estado del Contable (`contable_status`, cada 30 min, `apps/worker/src/finance-status.ts`): lee en solo lectura los ficheros de `~/CLAUDE CODE/FINANZAS` (última ejecución, fallo, dudas pendientes, volcado aplazado); tarjeta «Contable» en Finanzas y aviso si su última ejecución falló.
+  - [x] Jhonson: `scripts/hub.mjs` (única herramienta para tareas y proyectos) y `scripts/craft-buscar.mjs` (búsqueda en el índice de Craft, solo lectura), que también usa cuando le consulta Contable.
 
 - Apple Health (no tiene API web: exige una app nativa mínima o un Atajo que exporte datos)
 - Finanzas personales

@@ -35,6 +35,8 @@ PostgreSQL gestionado por Supabase. El SQL de este documento es el borrador de l
 
 Vistas: `v_running_weekly`, `v_running_monthly`, `v_tasks_pending`.
 
+`tasks.postpone_count` (migración `20261205100000_tasks_postpone_count.sql`): veces que el cierre del día (`day_close`) ha pasado la tarea a mañana; con 3 o más es «atascada»; vuelve a 0 al cambiar la fecha a mano. En `job_runs` también escriben programas de fuera del planificador: `jhonson_cierre` (Jhonson, al dejar la nota del cierre en Craft); `contable_status` lo registra el worker leyendo los ficheros del Contable.
+
 ## 3. Borrador de la migración inicial
 
 ```sql

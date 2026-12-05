@@ -36,6 +36,9 @@ const LABEL: Record<string, string> = {
   craft_projects: "Proyectos en Craft",
   podcast: "Podcast diario",
   web_digest: "Resumen de fuentes web",
+  day_close: "Cierre del día",
+  contable_status: "Contable (finanzas)",
+  jhonson_cierre: "Cierre del día en Craft (Jhonson)",
 };
 export const jobLabel = (name: string) => LABEL[name] ?? name;
 

@@ -23,6 +23,8 @@ import { pendingProjects, syncProjects } from "./craft/projects.ts";
 import { podcast } from "./podcast.ts";
 import { drainAiQueue, listenAiJobs } from "./ai/queue.ts";
 import { webDigest } from "./ai/web-digest.ts";
+import { closeDay } from "./day-close.ts";
+import { financeStatus } from "./finance-status.ts";
 
 const TZ = "Europe/Madrid";
 
@@ -48,6 +50,10 @@ const JOBS: Spec[] = [
   { name: "craft_index", every: 60, fn: (db) => indexCraft(db), staleAfter: 6 * 60 },
   { name: "craft_extras", every: 60, fn: readCraftExtras, staleAfter: 6 * 60 },
   // Tareas para mañana del «Cierre del día» de Craft → tareas del Hub (con fecha del día siguiente)
+  // Cierre del día: pendientes vencidas a mañana y contador de aplazamientos (Jhonson escribe luego en Craft)
+  { name: "day_close", at: "22:00", fn: (db) => closeDay(db), staleAfter: 26 * 60 },
+  // Estado del Contable (FINANZAS, fuera del Hub): solo lee sus ficheros
+  { name: "contable_status", every: 30, fn: () => financeStatus(), staleAfter: 6 * 60 },
   { name: "craft_next_tasks", at: "23:45", fn: (db) => importNextTasks(db), staleAfter: 26 * 60 },
   // Proyectos: carpeta y «Ficha del proyecto» en Craft (los nuevos, además, en el minuto siguiente)
   { name: "craft_projects", every: 30, fn: (db) => syncProjects(db), staleAfter: 6 * 60 },
@@ -118,6 +124,11 @@ async function lastRuns() {
 }
 
 // ---------- Vigilancia ----------
+// Ejecuciones que registran otros programas en job_runs (no las lanza este planificador)
+const EXTERNAL = [
+  { name: "jhonson_cierre", staleAfter: 26 * 60 }, // nota del cierre en Craft (AGENTE Jhonson/cierre)
+];
+
 async function watchdog(db: import("pg").Client) {
   const uid = USER_ID();
   const { rows } = await db.query<{ job_name: string; last_ok: Date | null }>(
@@ -127,7 +138,7 @@ async function watchdog(db: import("pg").Client) {
   );
   const lastOk = new Map(rows.map((r) => [r.job_name, r.last_ok]));
   const stale: string[] = [];
-  for (const spec of JOBS) {
+  for (const spec of [...JOBS, ...EXTERNAL]) {
     if (!spec.staleAfter || !lastOk.has(spec.name)) continue; // nunca ejecutada: aún no hay referencia
     const ok = lastOk.get(spec.name);
     if (ok && Date.now() - ok.getTime() < spec.staleAfter * 60_000) continue;

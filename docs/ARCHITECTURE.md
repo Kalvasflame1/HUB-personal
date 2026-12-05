@@ -90,6 +90,7 @@ Limitaciones de iOS que afectan al diseño: la PWA se instala desde Safari («A�
 ### 4.3 Nodo local (Mac mini)
 - Un solo proceso Node gestionado por `launchd` (arranque automático, reinicio si cae).
 - Planificador interno con las tareas periódicas; cada ejecución se registra en `job_runs` (inicio, fin, estado, error), que alimenta el «historial de automatizaciones» del módulo de Productividad.
+- Agentes del Mac mini fuera del Hub (05-12-2026): **Jhonson** (`~/CLAUDE CODE/AGENTE Jhonson`, Telegram/iMessage) crea y completa tareas con `scripts/hub.mjs` y escribe la nota del cierre en Craft; el worker hace el cierre de las 22:00 (`day_close`). **Contable** (`~/CLAUDE CODE/FINANZAS`) no toca el Hub: el worker lee su estado (`contable_status`) y lo muestra en Finanzas.
 - Usa la clave secreta de Supabase, guardada en el Llavero de macOS o en un `.env` con permisos `600`, nunca en el repositorio.
 - Sin puertos abiertos. No necesita IP fija ni dominio.
 

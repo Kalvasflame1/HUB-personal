@@ -331,14 +331,14 @@ isOneToOne: false
                   ]
                 },"tasks": {
                   Row: {
-                    "completed_at": string | null,"created_at": string,"due_date": string | null,"id": string,"is_demo": boolean,"notes": string | null,"position": number,"priority": number,"project_id": string | null,"status": string,"title": string,"updated_at": string,"user_id": string
+                    "completed_at": string | null,"created_at": string,"due_date": string | null,"id": string,"is_demo": boolean,"notes": string | null,"position": number,"postpone_count": number,"priority": number,"project_id": string | null,"status": string,"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"created_at"?: string,"due_date"?: string | null,"id"?: string,"is_demo"?: boolean,"notes"?: string | null,"position"?: number,"priority"?: number,"project_id"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"user_id"?: string
+                    "completed_at"?: string | null,"created_at"?: string,"due_date"?: string | null,"id"?: string,"is_demo"?: boolean,"notes"?: string | null,"position"?: number,"postpone_count"?: number,"priority"?: number,"project_id"?: string | null,"status"?: string,"title": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "completed_at"?: string | null,"created_at"?: string,"due_date"?: string | null,"id"?: string,"is_demo"?: boolean,"notes"?: string | null,"position"?: number,"priority"?: number,"project_id"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
+                    "completed_at"?: string | null,"created_at"?: string,"due_date"?: string | null,"id"?: string,"is_demo"?: boolean,"notes"?: string | null,"position"?: number,"postpone_count"?: number,"priority"?: number,"project_id"?: string | null,"status"?: string,"title"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {

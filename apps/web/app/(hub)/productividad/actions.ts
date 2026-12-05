@@ -53,13 +53,17 @@ export async function updateTask(formData: FormData) {
   const project = String(formData.get("project_id") ?? "");
   const due = String(formData.get("due_date") ?? "");
   const priority = Number(formData.get("priority") ?? 2);
+  const dueDate = /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null;
+  // Cambiar la fecha a mano es una decisión: el contador de aplazamientos del cierre vuelve a 0
+  const { data: before } = await supabase.from("tasks").select("due_date").eq("id", id).maybeSingle();
   await supabase
     .from("tasks")
     .update({
       title: title.slice(0, 200),
       project_id: project || null,
-      due_date: /^\d{4}-\d{2}-\d{2}$/.test(due) ? due : null,
+      due_date: dueDate,
       priority: priority >= 1 && priority <= 4 ? priority : 2,
+      ...(before && before.due_date !== dueDate ? { postpone_count: 0 } : {}),
     })
     .eq("id", id);
   refresh();

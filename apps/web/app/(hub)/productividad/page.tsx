@@ -47,13 +47,16 @@ const JOB_LABEL: Record<string, string> = {
   report_daily: "Informe diario",
   report_weekly: "Informe semanal",
   report_monthly: "Informe mensual",
+  day_close: "Cierre del día",
+  contable_status: "Contable (finanzas)",
+  jhonson_cierre: "Cierre del día en Craft (Jhonson)",
 };
 
 async function Content() {
   const { supabase } = await getSession();
   const today_ = todayISO();
   const [tasksRes, projectsRes, jobsRes, linksRes, eventsRes, trackingRes, changesRes] = await Promise.all([
-    supabase.from("tasks").select("id,title,status,priority,due_date,completed_at,project_id,is_demo").neq("status", "cancelled").order("due_date", { ascending: true, nullsFirst: false }).order("priority").order("position"),
+    supabase.from("tasks").select("id,title,status,priority,due_date,completed_at,project_id,is_demo,postpone_count").neq("status", "cancelled").order("due_date", { ascending: true, nullsFirst: false }).order("priority").order("position"),
     supabase.from("projects").select("id,name,description,status,color,is_demo,craft_doc_id,craft_error").in("status", ["active", "paused"]).order("created_at"),
     supabase.from("job_runs").select("id,job_name,status,started_at,items,error,details").gte("started_at", isoDaysAgo(7)).order("started_at", { ascending: false }).limit(1000),
     supabase.from("kb_links").select("id,entity_type,entity_id,kb_documents(title,source_url,external_id,deleted_at)").limit(1000),
@@ -164,7 +167,12 @@ async function Content() {
                 {g.items.map((t) => (
                   <TaskRow
                     key={t.id} id={t.id} title={t.title} done={false}
-                    meta={[t.project_id ? projectName.get(t.project_id) : null, `Prioridad ${PRIORITY[t.priority].toLowerCase()}`].filter(Boolean).join(" · ")}
+                    meta={[
+                      t.project_id ? projectName.get(t.project_id) : null,
+                      `Prioridad ${PRIORITY[t.priority].toLowerCase()}`,
+                      // Aplazada por el cierre del día; con 3 o más está atascada (también sale en el informe diario)
+                      t.postpone_count >= 3 ? `Atascada: aplazada ${t.postpone_count} veces` : t.postpone_count ? `Aplazada ${t.postpone_count} ${t.postpone_count === 1 ? "vez" : "veces"}` : null,
+                    ].filter(Boolean).join(" · ")}
                     badge={t.due_date ? dayShort(t.due_date) : undefined}
                     badgeTone={g.key === "overdue" ? "bad" : "neutral"}
                     docs={docsFor.get(`task:${t.id}`)}
