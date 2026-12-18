@@ -109,11 +109,51 @@ function card(parent, w, h, label, value, sub, valueColor = INK) {
   return c;
 }
 
-function header(w, d, size) {
+function header(w, d, size, title = "Personal Hub") {
   const head = w.addStack(); head.centerAlignContent();
-  text(head, "Personal Hub", size, ACCENT, "bold");
+  text(head, title, size, ACCENT, "bold");
   head.addSpacer();
   text(head, shortDate(d.date), size - 4, INK2, "semibold");
+}
+
+/** Panel Muse (Scarlet): arriba lo que necesita una decisión, debajo los seguimientos. */
+const museItems = (m) => m ? (m.decisions || []).length + (m.followups || []).length : 0;
+function musePanel(parent, width, m, maxDecisions, maxFollowups) {
+  const p = parent.addStack();
+  p.layoutVertically();
+  p.size = new Size(width, 0);
+  p.backgroundColor = CARD;
+  p.cornerRadius = 14;
+  p.setPadding(9, 11, 9, 11);
+  const h = p.addStack(); h.centerAlignContent();
+  text(h, "PANEL MUSE", 10, INK2, "semibold");
+  h.addSpacer();
+  if (m.date) text(h, shortDate(m.date), 10, INK2);
+  const line = (it, color, mark) => {
+    const r = p.addStack(); r.centerAlignContent();
+    text(r, mark, 12, color, "bold");
+    r.addSpacer(5);
+    text(r, it.title, 13, INK);
+    r.addSpacer();
+    if (it.due) { r.addSpacer(4); text(r, shortDate(it.due), 11, INK2); }
+  };
+  const dec = (m.decisions || []).slice(0, maxDecisions);
+  const fol = (m.followups || []).slice(0, maxFollowups);
+  if (dec.length) {
+    p.addSpacer(4);
+    text(p, "Necesita tu decisión", 11, WARN, "semibold");
+    p.addSpacer(2);
+    dec.forEach((it) => line(it, WARN, "●"));
+  }
+  if (fol.length) {
+    p.addSpacer(4);
+    text(p, "Seguimiento", 11, INK2, "semibold");
+    p.addSpacer(2);
+    fol.forEach((it) => line(it, INK2, "○"));
+  }
+  const rest = (m.decisions || []).length - dec.length + (m.followups || []).length - fol.length;
+  if (rest > 0) { p.addSpacer(2); text(p, "+" + rest + " más en Muse", 11, INK2); }
+  return p;
 }
 
 function build(res) {
@@ -133,6 +173,10 @@ function build(res) {
   const d = res.data, r = d.running, t = d.tasks, tr = d.tracking;
   const today = (d.events[0] && d.events[0].date === d.date) ? d.events[0].items : [];
   const podcast = d.podcast && d.podcast.today;
+  const m = d.muse;
+  const hasMuse = museItems(m) > 0;
+  // Parámetro del widget «muse» (mantener pulsado → Editar widget → Parameter): solo el panel.
+  const onlyMuse = String(args.widgetParameter || "").trim().toLowerCase() === "muse";
 
   if (family === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
@@ -148,7 +192,19 @@ function build(res) {
   if (family === "accessoryRectangular") {
     text(w, "Preparación " + r.readiness + "% · " + km(r.week_km) + " km", 13, Color.white(), "semibold");
     text(w, t.pending + " tareas · " + tr.due_soon + " en 7 días", 12, Color.white());
-    if (today.length) text(w, today.join(", "), 12, Color.white());
+    if (hasMuse && m.decisions.length) text(w, "Decidir: " + m.decisions[0].title, 12, Color.white());
+    else if (today.length) text(w, today.join(", "), 12, Color.white());
+    return w;
+  }
+
+  // Widget solo con el Panel Muse (parámetro «muse»), en mediano o grande.
+  if (onlyMuse && family !== "small") {
+    const swm = Device.screenSize().width;
+    header(w, d, family === "medium" ? 15 : 18, "Panel Muse");
+    w.addSpacer(6);
+    if (!hasMuse) { text(w, "Sin panel de Scarlet por ahora", 13, INK2); w.addSpacer(); return w; }
+    musePanel(w, Math.round(swm * 0.85) - 32, m, family === "medium" ? 2 : 5, family === "medium" ? 1 : 5);
+    w.addSpacer();
     return w;
   }
 
@@ -188,6 +244,29 @@ function build(res) {
     card(cards, cw, 62, "Tareas", t.pending, t.overdue ? t.overdue + " atrasadas" : "pendientes", t.overdue ? BAD : INK);
     cards.addSpacer(8);
     card(cards, cw, 62, "Seguimiento", tr.due_soon, "en 7 días", tr.due_soon ? WARN : INK);
+    return w;
+  }
+
+  // Grande con Panel Muse: preparación en una línea, dos tarjetas y el panel debajo.
+  if (hasMuse) {
+    header(w, d, 18);
+    w.addSpacer(8);
+    const rl = w.addStack(); rl.centerAlignContent();
+    text(rl, r.readiness + "%", 22, INK, "bold");
+    rl.addSpacer(8);
+    const rc = rl.addStack(); rc.layoutVertically();
+    text(rc, "Preparación · " + freshness(r.tsb) + (podcast ? " · podcast listo" : ""), 11, INK2, "semibold");
+    rc.addSpacer(3);
+    bar(rc, full - 70, r.readiness, 7);
+    w.addSpacer(8);
+    const cw2 = Math.floor((full - 10) / 2);
+    const g = w.addStack();
+    card(g, cw2, 60, "Semana", km(r.week_km) + " km", r.last ? "último " + km(r.last.km) + " km · " + shortDate(r.last.date) : km(r.month_km) + " km este mes");
+    g.addSpacer(10);
+    card(g, cw2, 60, "Tareas", t.pending, t.overdue ? t.overdue + " atrasadas" : (today.length ? "Hoy: " + today[0] : tr.due_soon + " seguimiento en 7 días"), t.overdue ? BAD : INK);
+    w.addSpacer(8);
+    musePanel(w, full, m, 3, 2);
+    w.addSpacer();
     return w;
   }
 
