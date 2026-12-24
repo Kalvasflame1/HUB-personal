@@ -77,11 +77,12 @@ async function Content() {
             <>Copia el script con el botón de abajo. En Scriptable pulsa <strong>+</strong>, pégalo y llámalo «Personal Hub».</>,
             <>Ejecútalo una vez con ▶︎ y pega la clave cuando la pida. Se guarda en el Llavero del iPhone, no en el script.</>,
             <>En la pantalla de inicio o de bloqueo, añade un widget de Scriptable, mantén pulsado → Editar widget → Script: «Personal Hub». Al tocarlo se abre el Hub.</>,
+            <>En el tamaño grande, el podcast tiene dos botones: <strong>Reproducir</strong> abre el reproductor del Hub y <strong>ElevenReader</strong> lanza el atajo del iPhone «Elevenreader».</>,
           ]}
         />
         <div className="mt-4 flex items-center gap-3">
           <CopyButton value={script} label="Copiar el script" />
-          <span className="text-[13px] text-ink-3">Tamaños: pequeño, mediano y los tres de la pantalla de bloqueo.</span>
+          <span className="text-[13px] text-ink-3">Tamaños: pequeño, mediano, grande y los tres de la pantalla de bloqueo.</span>
         </div>
         <details className="mt-3">
           <summary className="press cursor-pointer text-[14px] font-medium text-accent">Ver el script</summary>

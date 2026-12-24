@@ -13,6 +13,8 @@ const SUPABASE_URL = ${JSON.stringify(supabaseUrl)};
 const PUBLISHABLE_KEY = ${JSON.stringify(publishableKey)};
 const APP_URL = ${JSON.stringify(appUrl)};
 const KEY_NAME = "personal_hub_widget_token";
+const PODCAST_URL = APP_URL + "/#podcast";
+const ELEVENREADER_URL = "shortcuts://run-shortcut?name=Elevenreader";
 const ACCENT = Color.dynamic(new Color("#0a6cff"), new Color("#3b8eff"));
 const INK = Color.dynamic(new Color("#18181b"), new Color("#f4f4f5"));
 const INK2 = Color.dynamic(new Color("#52525b"), new Color("#a1a1aa"));
@@ -156,6 +158,48 @@ function musePanel(parent, width, m, maxDecisions, maxFollowups) {
   return p;
 }
 
+/**
+ * Podcast del día: un botón abre el reproductor del Hub y el otro lanza el atajo de ElevenReader.
+ * Los enlaces por zona solo funcionan en los tamaños mediano y grande.
+ */
+function podcastPanel(parent, width, d) {
+  const p = parent.addStack();
+  p.layoutVertically();
+  p.size = new Size(width, 72);
+  p.backgroundColor = CARD;
+  p.cornerRadius = 14;
+  p.setPadding(9, 11, 9, 11);
+  p.url = PODCAST_URL;
+  const e = d.podcast;
+  const h = p.addStack(); h.centerAlignContent();
+  text(h, e && e.today ? "PODCAST DE HOY" : "PODCAST", 10, INK2, "semibold");
+  h.addSpacer();
+  const min = e && e.duration_s ? Math.round(e.duration_s / 60) + " min" : "";
+  text(h, !e ? "Sin episodios" : e.today ? min : "Último: " + shortDate(e.date), 10, INK2);
+  p.addSpacer(6);
+  const row = p.addStack();
+  const phone = Device.isPhone();
+  const bw = phone ? Math.floor((width - 22 - 8) / 2) : width - 22;
+  const button = (label, icon, url, bg, color) => {
+    const b = row.addStack();
+    b.size = new Size(bw, 34);
+    b.centerAlignContent();
+    b.backgroundColor = bg;
+    b.cornerRadius = 10;
+    b.url = url;
+    const img = b.addImage(SFSymbol.named(icon).image);
+    img.imageSize = new Size(14, 14);
+    img.tintColor = color;
+    b.addSpacer(6);
+    text(b, label, 14, color, "semibold");
+  };
+  button("Reproducir", "play.fill", PODCAST_URL, new Color("#0a6cff"), Color.white());
+  if (phone) {
+    row.addSpacer(8);
+    button("ElevenReader", "headphones", ELEVENREADER_URL, TRACK, INK);
+  }
+}
+
 function build(res) {
   const w = new ListWidget();
   w.url = APP_URL;
@@ -247,7 +291,7 @@ function build(res) {
     return w;
   }
 
-  // Grande con Panel Muse: preparación en una línea, dos tarjetas y el panel debajo.
+  // Grande con Panel Muse: preparación en una línea, dos tarjetas, el panel y el podcast.
   if (hasMuse) {
     header(w, d, 18);
     w.addSpacer(8);
@@ -265,7 +309,9 @@ function build(res) {
     g.addSpacer(10);
     card(g, cw2, 60, "Tareas", t.pending, t.overdue ? t.overdue + " atrasadas" : (today.length ? "Hoy: " + today[0] : tr.due_soon + " seguimiento en 7 días"), t.overdue ? BAD : INK);
     w.addSpacer(8);
-    musePanel(w, full, m, 3, 2);
+    musePanel(w, full, m, 2, 1);
+    w.addSpacer(8);
+    podcastPanel(w, full, d);
     w.addSpacer();
     return w;
   }
@@ -295,19 +341,7 @@ function build(res) {
   card(g2, cw, 72, "Seguimiento", tr.due_soon + " en 7 días", tr.next ? tr.next.title : tr.active + " activos", tr.due_soon ? WARN : INK);
   w.addSpacer(10);
 
-  const hoy = w.addStack();
-  hoy.layoutVertically();
-  hoy.size = new Size(full, 0);
-  hoy.backgroundColor = CARD;
-  hoy.cornerRadius = 14;
-  hoy.setPadding(9, 11, 9, 11);
-  const hh = hoy.addStack(); hh.centerAlignContent();
-  text(hh, "HOY", 10, INK2, "semibold");
-  hh.addSpacer();
-  if (podcast) text(hh, "Podcast listo", 11, ACCENT, "semibold");
-  hoy.addSpacer(3);
-  const ev = text(hoy, today.length ? today.join(" · ") : "Sin eventos en el informe de hoy", 14, INK);
-  ev.lineLimit = 2;
+  podcastPanel(w, full, d);
   w.addSpacer();
   return w;
 }

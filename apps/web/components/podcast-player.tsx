@@ -18,6 +18,7 @@ function clock(s: number) {
  * controlar desde la pantalla de bloqueo y los auriculares (Media Session).
  */
 export function PodcastPlayer({ id, src, title, subtitle, duration }: { id: string; src: string; title: string; subtitle: string; duration?: number | null }) {
+  const root = useRef<HTMLDivElement>(null);
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -46,6 +47,14 @@ export function PodcastPlayer({ id, src, title, subtitle, duration }: { id: stri
     return () => a.removeEventListener("loadedmetadata", restore);
   }, [key, title]);
 
+  // Enlace «/#podcast» del widget: lleva al reproductor e intenta empezar. Si iOS bloquea la
+  // reproducción automática, queda listo para pulsar Reproducir.
+  useEffect(() => {
+    if (window.location.hash !== "#podcast") return;
+    root.current?.scrollIntoView({ block: "center" });
+    void audio.current?.play().catch(() => {});
+  }, []);
+
   const toggle = () => {
     const a = audio.current;
     if (!a) return;
@@ -65,7 +74,7 @@ export function PodcastPlayer({ id, src, title, subtitle, duration }: { id: stri
   const pct = total ? Math.min(100, (time / total) * 100) : 0;
 
   return (
-    <div>
+    <div ref={root} id="podcast">
       <audio
         ref={audio}
         src={src}
